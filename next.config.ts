@@ -6,6 +6,18 @@ const nextConfig: NextConfig = {
     "/api/stripe-webhook": ["./assets/fonts/**/*"],
   },
   poweredByHeader: false,
+  // Reklamy a odkazy majú viesť len na vlastnú doménu (jeden súhlas s cookies, jedny štatistiky).
+  // Produkčnú adresu Vercelu trvalo presmerujeme, parametre (fbclid, utm) ostanú zachované.
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "paradise-vianoce.vercel.app" }],
+        destination: "https://paradise-vianoce.webpointsk.com/:path*",
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;
