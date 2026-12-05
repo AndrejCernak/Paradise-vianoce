@@ -4,6 +4,7 @@ import { ConsentSettingsLink } from "@/components/ConsentBanner";
 import Snowfall from "@/components/Snowfall";
 import Countdown from "@/components/Countdown";
 import XmasShop, { type ShopItem } from "@/components/XmasShop";
+import type { ArtKind } from "@/components/ShopArt";
 import { PhoneIcon, Star } from "@/components/Decor";
 import { contest, groups, products, isAvailable, valueVoucherIds, type Product } from "@/lib/products";
 import { salon, voucherValidUntil } from "@/lib/config";
@@ -36,6 +37,26 @@ const steps = [
 
 const shortName = (p: Product) => p.name.replace("Vianočný Paradise ", "").replace("Hodnotová poukážka ", "Poukážka ");
 
+// Ilustrácia a krátky štítok darčeka na dlaždiciach balíkov.
+const art: Record<string, ArtKind> = {
+  "vianocny-paradise-mini": "lotus",
+  "vianocny-paradise-klasik": "stones",
+  "zimna-ziara": "sun",
+  "uvolnenie-chrbta": "back",
+};
+const tags: Record<string, string> = {
+  "hodnotova-30": "parfum Yodeyma",
+  "hodnotova-50": "sprchová pena",
+};
+
+/** „2 procedúry · 85 min“, pri permanentkách „2 permanentky“. */
+function meta(p: Product) {
+  const n = p.includes.length;
+  if (p.includes.some((i) => i.startsWith("Permanentka"))) return `${n} ${n < 5 ? "permanentky" : "permanentiek"}`;
+  const min = p.includes.reduce((sum, i) => sum + Number(i.match(/(\d+) min/)?.[1] ?? 0), 0);
+  return `${n} ${n < 5 ? "procedúry" : "procedúr"}${min ? ` · ${min} min` : ""}`;
+}
+
 function item(p: Product, flag?: string): ShopItem {
   return {
     id: p.id,
@@ -48,6 +69,9 @@ function item(p: Product, flag?: string): ShopItem {
     flag,
     donorBonusCents: p.donorBonusCents,
     stock: p.stock,
+    art: art[p.id],
+    meta: valueVoucherIds.includes(p.id) ? undefined : meta(p),
+    tag: tags[p.id] ?? (p.bonus?.startsWith("Kolagénové ošetrenie a parfum") ? "Kolagén + parfum" : undefined),
   };
 }
 

@@ -4,6 +4,7 @@ import { useState } from "react";
 import BuyButton from "./BuyButton";
 import TrackView from "./TrackView";
 import { useRolling } from "./BlackFridayShop";
+import ShopArt, { type ArtKind } from "./ShopArt";
 import { formatEur } from "@/lib/products";
 
 export type ShopItem = {
@@ -20,6 +21,12 @@ export type ShopItem = {
   /** Obmedzený počet kusov a koľko z nich zostáva (null = nevieme zistiť) */
   stock?: number;
   remaining?: number | null;
+  /** Ilustrácia dlaždice */
+  art?: ArtKind;
+  /** Jeden krátky riadok pod názvom, napr. „2 procedúry · 70 min“ */
+  meta?: string;
+  /** Krátky štítok bonusu na dlaždici, napr. „Kolagén + parfum“ */
+  tag?: string;
 };
 
 type Props = {
@@ -87,32 +94,68 @@ export default function XmasShop({ hero, packages, values, defaultId, contestPri
     />
   );
 
-  const card = (i: ShopItem) => {
+  /** Dlaždica balíka ako v e-shope: obrázok, názov, cena, štítok darčeka. */
+  const tile = (i: ShopItem) => {
     const on = i.id === sel.id;
     return (
-      <label key={i.id} className={`xs-card${on ? " is-on" : ""}`}>
+      <label key={i.id} className={`xp${on ? " is-on" : ""}`}>
         {input(i)}
+        <ShopArt kind={i.art ?? "stones"} />
         <Check />
-        <span className="xs-card__top">
-          <span className="xs-card__name">
-            {i.flag && <span className="xs-flag">{i.flag}</span>}
-            {i.name}
-          </span>
-          <span className="xs-card__price">{formatEur(i.priceCents)}</span>
-        </span>
-        {i.includes.length > 0 && <span className="xs-card__inc">{i.includes.join(" + ")}</span>}
-        {i.bonus && (
-          <span className="xs-card__bonus">
+        {i.tag && (
+          <span className="xp__tag">
             <GiftMini />
-            <span>
-              <b>Zadarmo:</b> {i.bonus}
-            </span>
+            {i.tag}
           </span>
         )}
-        {on && i.note && <span className="xs-card__note">{i.note}</span>}
+        <span className="xp__body">
+          {i.flag && <span className="xp__flag">{i.flag}</span>}
+          <span className="xp__name">{i.short}</span>
+          {i.meta && <span className="xp__meta">{i.meta}</span>}
+          <span className="xp__price">{formatEur(i.priceCents)}</span>
+        </span>
       </label>
     );
   };
+
+  /** Hodnotová poukážka ako malá darčeková karta. */
+  const gift = (i: ShopItem) => {
+    const on = i.id === sel.id;
+    return (
+      <label key={i.id} className={`xv${on ? " is-on" : ""}`}>
+        {input(i)}
+        <span className="xv__card">
+          <span className="xv__kicker">Poukážka</span>
+          <span className="xv__value">{formatEur(i.priceCents)}</span>
+          <span className="xv__notch" aria-hidden="true" />
+        </span>
+        <span className="xv__tag">{i.tag ? `+ ${i.tag}` : "na všetky služby"}</span>
+      </label>
+    );
+  };
+
+  const detail = sel.id !== hero?.id && (
+    <div className="xs-detail" aria-live="polite">
+      <p className="xs-detail__title">
+        {sel.name}
+        <span>{formatEur(sel.priceCents)}</span>
+      </p>
+      <ul>
+        {sel.includes.map((x) => (
+          <li key={x}>{x}</li>
+        ))}
+        {sel.bonus && (
+          <li className="is-bonus">
+            <GiftMini />
+            <span>
+              <b>Zadarmo:</b> {sel.bonus}
+            </span>
+          </li>
+        )}
+      </ul>
+      {sel.note && <p className="xs-detail__note">{sel.note}</p>}
+    </div>
+  );
 
   return (
     <section className="xs" id="darceky">
@@ -180,7 +223,8 @@ export default function XmasShop({ hero, packages, values, defaultId, contestPri
             <span>{hero ? "Ďalšie balíky" : "Balíky"}</span>
             <small>s bonusom zadarmo</small>
           </h2>
-          <div className="xs-list">{packages.map(card)}</div>
+          <div className="xs-grid">{packages.map(tile)}</div>
+          {packages.includes(sel) && detail}
 
           {values.length > 0 && (
             <>
@@ -188,7 +232,8 @@ export default function XmasShop({ hero, packages, values, defaultId, contestPri
                 <span>Hodnotové poukážky</span>
                 <small>na všetky služby</small>
               </h2>
-              <div className="xs-list">{values.map(card)}</div>
+              <div className="xs-gifts">{values.map(gift)}</div>
+              {values.includes(sel) && detail}
             </>
           )}
         </div>

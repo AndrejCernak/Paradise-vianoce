@@ -55,8 +55,8 @@ export const products: Product[] = [
     id: "vianocny-paradise-klasik",
     group: "pre-nu",
     name: "Vianočný Paradise Klasik",
-    // Podľa scenára reklamy (5. 12. 2026). DOPLNIŤ: cenu potvrdiť s Paradise (EMShape 1 partia 50 € + lymfodrenáž).
-    priceCents: 6500,
+    // Obsah podľa scenára reklamy (5. 12. 2026), cena ostáva.
+    priceCents: 5600,
     includes: ["EMShape 40 min", "Lymfodrenáž 45 min"],
     bonus: "Kolagénové ošetrenie a parfum Yodeyma 15 ml podľa výberu",
     featured: true,
@@ -114,7 +114,6 @@ export const products: Product[] = [
     name: "Hodnotová poukážka 100 €",
     priceCents: 10000,
     includes: ["Na ľubovoľnú službu v Paradise"],
-    bonus: "Parfum Yodeyma 15 ml a sprchová pena Treatments",
   },
 ];
 
