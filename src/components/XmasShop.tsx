@@ -21,6 +21,10 @@ export type ShopItem = {
   /** Obmedzený počet kusov a koľko z nich zostáva (null = nevieme zistiť) */
   stock?: number;
   remaining?: number | null;
+  /** Kúpa zaradí do súťaže */
+  contestEntry?: boolean;
+  /** Trvanie, napr. „približne 2 h 30 min“ */
+  duration?: string;
   /** Ilustrácia dlaždice */
   art?: ArtKind;
   /** Jeden krátky riadok pod názvom, napr. „2 procedúry · 70 min“ */
@@ -35,9 +39,14 @@ type Props = {
   packages: ShopItem[];
   values: ShopItem[];
   defaultId: string;
-  contestPrize: string;
-  /** Celkové trvanie zvýrazneného balíka, napr. „2,5 hodiny“ */
-  heroDuration?: string;
+  /** Súťaž pri zvýraznenom balíku (len ak má contestEntry) */
+  contestPrize?: string;
+  /** Štítok nad názvom zvýrazneného balíka */
+  heroRibbon: string;
+  /** Riadok písaným písmom pod názvom, napr. „Čas iba pre seba“ */
+  heroLead?: string;
+  /** Nadpis a podnadpis skupín */
+  labels?: { packages?: string; packagesSub?: string; valuesSub?: string };
 };
 
 function GiftMini() {
@@ -69,7 +78,7 @@ function stockLabel(left: number, total: number) {
 const soldOut = (i: ShopItem) => i.remaining === 0;
 
 /** Výber poukážky a nákupná lišta úvodnej stránky (vzor: Black Friday). */
-export default function XmasShop({ hero, packages, values, defaultId, contestPrize, heroDuration }: Props) {
+export default function XmasShop({ hero, packages, values, defaultId, contestPrize, heroRibbon, heroLead, labels = {} }: Props) {
   const all = [...(hero ? [hero] : []), ...packages, ...values];
   const [selectedId, setSelectedId] = useState(defaultId);
   const sel = all.find((i) => i.id === selectedId && !soldOut(i)) ?? all.find((i) => !soldOut(i)) ?? all[0];
@@ -129,7 +138,7 @@ export default function XmasShop({ hero, packages, values, defaultId, contestPri
           <span className="xv__value">{formatEur(i.priceCents)}</span>
           <span className="xv__notch" aria-hidden="true" />
         </span>
-        <span className="xv__tag">{i.tag ? `+ ${i.tag}` : "na všetky služby"}</span>
+        {i.tag && <span className="xv__tag">+ {i.tag}</span>}
       </label>
     );
   };
@@ -153,6 +162,7 @@ export default function XmasShop({ hero, packages, values, defaultId, contestPri
           </li>
         )}
       </ul>
+      {sel.duration && <p className="xs-detail__note">Trvanie {sel.duration}</p>}
       {sel.note && <p className="xs-detail__note">{sel.note}</p>}
     </div>
   );
@@ -165,9 +175,9 @@ export default function XmasShop({ hero, packages, values, defaultId, contestPri
             <label className={`xs-hero${hero.id === sel.id ? " is-on" : ""}${soldOut(hero) ? " is-soldout" : ""}`}>
               {input(hero)}
               <Check />
-              <span className="xs-hero__ribbon">Darček do 100 € · len {hero.stock} kusov</span>
+              <span className="xs-hero__ribbon">{heroRibbon}</span>
               <span className="xs-hero__name">{hero.name}</span>
-              {heroDuration && <span className="xs-hero__lead">{heroDuration} iba pre seba</span>}
+              {heroLead && <span className="xs-hero__lead">{heroLead}</span>}
               <span className="xs-hero__steps">
                 {hero.includes.map((s, n) => (
                   <span key={s}>
@@ -193,12 +203,15 @@ export default function XmasShop({ hero, packages, values, defaultId, contestPri
                     </span>
                   </span>
                 )}
-                <span>
-                  <GiftMini />
+                {hero.contestEntry && contestPrize && (
                   <span>
-                    <b>Súťaž:</b> každý kupujúci je v hre o {contestPrize}
+                    <GiftMini />
+                    <span>
+                      <b>Súťaž:</b> každý kupujúci je v hre o {contestPrize}
+                    </span>
                   </span>
-                </span>
+                )}
+                {hero.duration && <span className="xs-hero__swap">Trvanie {hero.duration}</span>}
                 {hero.note && (
                   <span className="xs-hero__swap">
                     <span>{hero.note}</span>
@@ -220,8 +233,8 @@ export default function XmasShop({ hero, packages, values, defaultId, contestPri
           )}
 
           <h2 className="xs-h">
-            <span>{hero ? "Ďalšie balíky" : "Balíky"}</span>
-            <small>s bonusom zadarmo</small>
+            <span>{labels.packages ?? (hero ? "Ďalšie balíky" : "Balíky")}</span>
+            {labels.packagesSub !== "" && <small>{labels.packagesSub ?? "s bonusom zadarmo"}</small>}
           </h2>
           <div className="xs-grid">{packages.map(tile)}</div>
           {packages.includes(sel) && detail}
@@ -230,7 +243,7 @@ export default function XmasShop({ hero, packages, values, defaultId, contestPri
             <>
               <h2 className="xs-h">
                 <span>Hodnotové poukážky</span>
-                <small>na všetky služby</small>
+                <small>{labels.valuesSub ?? "na všetky služby"}</small>
               </h2>
               <div className="xs-gifts">{values.map(gift)}</div>
               {values.includes(sel) && detail}

@@ -69,6 +69,8 @@ function item(p: Product, flag?: string): ShopItem {
     flag,
     donorBonusCents: p.donorBonusCents,
     stock: p.stock,
+    contestEntry: p.contestEntry,
+    duration: p.duration,
     art: art[p.id],
     meta: valueVoucherIds.includes(p.id) ? undefined : meta(p),
     tag: tags[p.id] ?? (p.bonus?.startsWith("Kolagénové ošetrenie a parfum") ? "Kolagén + parfum" : undefined),
@@ -110,7 +112,15 @@ export default async function Home() {
           </div>
         </section>
 
-        <XmasShop hero={hero} packages={packages} values={values} defaultId={defaultId} contestPrize={contest.prize} heroDuration="Čas" />
+        <XmasShop
+          hero={hero}
+          packages={packages}
+          values={values}
+          defaultId={defaultId}
+          contestPrize={contest.prize}
+          heroRibbon={`Darček do 100 € · len ${heroProduct?.stock ?? 20} kusov`}
+          heroLead="Čas iba pre seba"
+        />
 
         <section className="xs-sec" id="ako">
           <h2>Ako to funguje</h2>

@@ -1,5 +1,5 @@
 /** Ilustrácie na dlaždice balíkov (čisté SVG, kým nie sú fotky). */
-export type ArtKind = "lotus" | "stones" | "sun" | "back";
+export type ArtKind = "lotus" | "stones" | "sun" | "back" | "face" | "drop" | "lash" | "sparkle" | "body";
 
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
@@ -41,6 +41,45 @@ function Icon({ kind }: { kind: ArtKind }) {
           {[18, 25, 32, 39, 46].map((y) => (
             <rect key={y} {...stroke} x="28.5" y={y - 2.5} width="7" height="5" rx="2" />
           ))}
+        </svg>
+      );
+    case "face":
+      return (
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <path {...stroke} d="M32 10c-10 0-16 8-16 19 0 12 7 23 16 23s16-11 16-23c0-11-6-19-16-19Z" />
+          <path {...stroke} d="M24 29c2-1.5 4-1.5 6 0M34 29c2-1.5 4-1.5 6 0M29 42c2 1.5 4 1.5 6 0" />
+          <path {...stroke} strokeWidth={1.6} d="M50 14v6m-3-3h6M12 40v5m-2.5-2.5h5" />
+        </svg>
+      );
+    case "drop":
+      return (
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <path {...stroke} d="M32 8C24 20 17 29 17 38a15 15 0 0 0 30 0c0-9-7-18-15-30Z" />
+          <path {...stroke} d="M25 40a7 7 0 0 0 7 7" />
+          <path {...stroke} strokeWidth={1.6} d="M50 16v6m-3-3h6" />
+        </svg>
+      );
+    case "lash":
+      return (
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <path {...stroke} d="M8 34c8-10 16-14 24-14s16 4 24 14c-8 8-16 11-24 11S16 42 8 34Z" />
+          <circle {...stroke} cx="32" cy="33" r="7" />
+          <path {...stroke} d="M14 26l-4-6m12 1-2-7m12 4v-7m10 3 2-7m8 12 4-6" />
+        </svg>
+      );
+    case "sparkle":
+      return (
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <path {...stroke} d="M30 10c2 12 6 16 18 18-12 2-16 6-18 18-2-12-6-16-18-18 12-2 16-6 18-18Z" />
+          <path {...stroke} d="M48 40c1 5 3 7 8 8-5 1-7 3-8 8-1-5-3-7-8-8 5-1 7-3 8-8Z" />
+        </svg>
+      );
+    case "body":
+      return (
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <circle {...stroke} cx="32" cy="12" r="5" />
+          <path {...stroke} d="M20 22c8 3 16 3 24 0M32 23v14m0 0-7 17m7-17 7 17M22 22l-4 14m24-14 4 14" />
+          <path {...stroke} strokeWidth={1.6} d="M10 54h44" />
         </svg>
       );
   }

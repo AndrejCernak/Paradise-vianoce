@@ -136,7 +136,11 @@
 .xp-art--lotus { --art: linear-gradient(150deg, #c46a86, #7b2643); }
 .xp-art--stones { --art: linear-gradient(150deg, #8c2f4b, #3e0f22); }
 .xp-art--sun { --art: linear-gradient(150deg, #d39a4a, #8d4a1f); }
-.xp-art--back { --art: linear-gradient(150deg, #2f5a45, #13261c); }
+.xp-art--back, .xp-art--body { --art: linear-gradient(150deg, #2f5a45, #13261c); }
+.xp-art--face { --art: linear-gradient(150deg, #c46a86, #7b2643); }
+.xp-art--drop { --art: linear-gradient(150deg, #4f7f95, #1d3a4a); }
+.xp-art--lash { --art: linear-gradient(150deg, #8c2f4b, #3e0f22); }
+.xp-art--sparkle { --art: linear-gradient(150deg, #d39a4a, #8d4a1f); }
 .xp-art__ribbon { position: absolute; top: 0; bottom: 0; left: 22%; width: 9px; background: var(--foil); opacity: .9; }
 .xp-art__bow { position: absolute; top: 8px; left: calc(22% - 15px); width: 40px; color: #e6c98d; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .25)); }
 .xp-art__icon { position: relative; width: 46%; max-width: 92px; transition: transform .4s var(--ease-spring); }
@@ -222,6 +226,12 @@
 .xs-buy:hover { background: var(--foil); background-position: 100% 0; }
 
 /* ---------- Ďalšie sekcie ---------- */
+.xs-sec__note { margin-top: 12px; font-size: 14px; color: var(--muted); }
+.xs-reviews { display: grid; gap: 10px; }
+.xs-reviews figure { margin: 0; padding: 14px 16px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); }
+.xs-reviews figure > span { color: var(--gold); letter-spacing: 2px; font-size: 13px; }
+.xs-reviews blockquote { margin: 4px 0 6px; font-size: 15px; }
+.xs-reviews figcaption { font-size: 13px; color: var(--muted); }
 .xs-sec { max-width: 620px; margin: 0 auto; padding: 40px 18px 0; }
 .xs-sec h2 { font-size: 1.9rem; margin-bottom: 14px; }
 .xs-steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
