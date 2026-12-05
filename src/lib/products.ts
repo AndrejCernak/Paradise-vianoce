@@ -27,6 +27,12 @@ export type Product = {
   landingPath?: string;
   /** Počet kusov na predaj (bez hodnoty = neobmedzene); predané sa rátajú zo Stripe, pozri lib/stock.ts */
   stock?: number;
+  /** Hodnotová poukážka pre kupujúceho (darcu) navyše, v centoch, za každý kúpený kus */
+  donorBonusCents?: number;
+  /** Od kedy sa rátajú predané kusy (predvolene availableFrom) */
+  stockSince?: string;
+  /** Kúpa zaradí kupujúceho do súťaže (pozri contest) */
+  contestEntry?: boolean;
 };
 
 export const groups: { id: Group; title: string; intro: string }[] = [
@@ -43,15 +49,16 @@ export const products: Product[] = [
     name: "Vianočný Paradise Mini",
     priceCents: 3600,
     includes: ["Indická masáž hlavy 40 min", "Lymfodrenáž 30 min"],
-    bonus: "Vibračná plošina 10 min",
+    bonus: "Kolagénové ošetrenie a parfum Yodeyma 15 ml podľa výberu",
   },
   {
     id: "vianocny-paradise-klasik",
     group: "pre-nu",
     name: "Vianočný Paradise Klasik",
-    priceCents: 5600,
-    includes: ["Celotelová masáž 60 min", "Lymfodrenáž 50 min"],
-    bonus: "Kolagén 20 min",
+    // Podľa scenára reklamy (5. 12. 2026). DOPLNIŤ: cenu potvrdiť s Paradise (EMShape 1 partia 50 € + lymfodrenáž).
+    priceCents: 6500,
+    includes: ["EMShape 40 min", "Lymfodrenáž 45 min"],
+    bonus: "Kolagénové ošetrenie a parfum Yodeyma 15 ml podľa výberu",
     featured: true,
   },
   {
@@ -60,7 +67,13 @@ export const products: Product[] = [
     name: "Vianočný Paradise Premium",
     priceCents: 9600,
     includes: ["Celotelová masáž 90 min", "Indická masáž hlavy 40 min", "Lymfodrenáž 50 min"],
-    bonus: "Kolagén 20 min a vibračná plošina 10 min",
+    bonus: "Kolagénové ošetrenie a sprchová pena Treatments",
+    note: "Keď procedúra nesadne, vymeníte ju za inú.",
+    donorBonusCents: 1000,
+    // Scenár reklamy 5. 12. 2026: len 20 kusov, každý kupujúci je v súťaži o balíček kozmetiky Treatments.
+    stock: 20,
+    stockSince: "2026-12-05",
+    contestEntry: true,
   },
   {
     id: "zimna-ziara",
@@ -68,7 +81,7 @@ export const products: Product[] = [
     name: "Zimná žiara",
     priceCents: 8700,
     includes: ["Permanentka do solária 50 min", "Permanentka na kolagén 100 min"],
-    bonus: "Vibračná plošina 5 vstupov",
+    bonus: "Kolagénové ošetrenie a parfum Yodeyma 15 ml podľa výberu",
     note: "Permanentky sú bez časového obmedzenia.",
   },
   {
@@ -77,7 +90,7 @@ export const products: Product[] = [
     name: "Uvoľnenie chrbta",
     priceCents: 5800,
     includes: ["Masáž chrbta a šije 45 min", "Masáž krčnej chrbtice 30 min"],
-    bonus: "Vibračná plošina 10 min",
+    bonus: "Kolagénové ošetrenie a parfum Yodeyma 15 ml podľa výberu",
   },
   {
     id: "hodnotova-30",
@@ -85,7 +98,7 @@ export const products: Product[] = [
     name: "Hodnotová poukážka 30 €",
     priceCents: 3000,
     includes: ["Na ľubovoľnú službu v Paradise"],
-    bonus: "Vibračná plošina 10 min",
+    bonus: "Parfum Yodeyma 15 ml podľa výberu",
   },
   {
     id: "hodnotova-50",
@@ -93,7 +106,7 @@ export const products: Product[] = [
     name: "Hodnotová poukážka 50 €",
     priceCents: 5000,
     includes: ["Na ľubovoľnú službu v Paradise"],
-    bonus: "Kolagén 10 min",
+    bonus: "Sprchová pena Treatments",
   },
   {
     id: "hodnotova-100",
@@ -101,7 +114,7 @@ export const products: Product[] = [
     name: "Hodnotová poukážka 100 €",
     priceCents: 10000,
     includes: ["Na ľubovoľnú službu v Paradise"],
-    bonus: "Kolagén 20 min a vibračná plošina 10 min",
+    bonus: "Parfum Yodeyma 15 ml a sprchová pena Treatments",
   },
 ];
 
@@ -151,6 +164,9 @@ products.push(
 );
 
 export const valueVoucherIds = ["hodnotova-30", "hodnotova-50", "hodnotova-100"];
+
+/** Súťaž o balíček luxusnej kozmetiky Treatments: zapája sa každý kupujúci produktu s contestEntry (Premium, 20 kusov). */
+export const contest = { since: "2026-12-05", spots: 20, prize: "balíček luxusnej kozmetiky Treatments" };
 
 /** Začiatok (0:00) a koniec (23:59:59) obdobia predaja v ms, čas Europe/Bratislava (v zime +01:00). */
 export function saleWindowMs(from: string, until: string) {

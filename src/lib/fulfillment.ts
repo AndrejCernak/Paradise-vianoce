@@ -1,7 +1,8 @@
 import "server-only";
 import type Stripe from "stripe";
 import { stripe } from "./stripe";
-import { getProduct, formatEur, isDeal } from "./products";
+import { contest, getProduct, formatEur, isDeal } from "./products";
+import { contestEntries } from "./stock";
 import { appId, blackFriday, salon, siteUrl, voucherValidUntil } from "./config";
 import { renderVouchersPdf, voucherCode, type VoucherInfo } from "./voucher";
 import { sendEmail, esc } from "./email";
@@ -71,8 +72,33 @@ export async function fulfillCheckout(sessionId: string) {
     bonus: product?.bonus,
     label,
   }));
-  const pdf = Buffer.from(await renderVouchersPdf(vouchers)).toString("base64");
+  // Darček pre darcu: k balíku Premium dostane kupujúci za každý kus hodnotovú poukážku pre seba.
+  // Pridá sa ako posledné strany toho istého PDF (n8n posiela len jednu prílohu).
+  const donorCents = product?.donorBonusCents ?? 0;
+  const donorCodes = donorCents ? Array.from({ length: qty }, (_, i) => voucherCode(s.id, 1000 + i)) : [];
+  const donorVouchers: VoucherInfo[] = donorCodes.map((code) => ({
+    code,
+    productName: `Hodnotová poukážka ${formatEur(donorCents)}`,
+    includes: ["Na ľubovoľnú službu v Paradise", "Poďakovanie za darček pre vás"],
+    valueLabel: formatEur(donorCents),
+    recipient: customer?.name ?? undefined,
+    validUntil: voucherValidUntil,
+    label: "Darček pre darcu",
+  }));
+  const pdf = Buffer.from(await renderVouchersPdf([...vouchers, ...donorVouchers])).toString("base64");
   const fileName = `Poukazka-Paradise-Martin-${codes[0]}.pdf`;
+  const attachments = [{ name: fileName, content: pdf }];
+
+  // 2c) Súťaž: kupujúci Premium (poradie podľa času zaplatenia v Stripe, max. 20).
+  let contestPlace: number | null = null;
+  if (product?.contestEntry) {
+    try {
+      const i = (await contestEntries()).findIndex((e) => e.id === s.id);
+      if (i >= 0 && i < contest.spots) contestPlace = i + 1;
+    } catch (err) {
+      console.error("[fulfill] poradie v súťaži sa nepodarilo zistiť", err);
+    }
+  }
 
   // 3) E-mail zákazníkovi
   if (customer?.email) {
@@ -80,7 +106,7 @@ export async function fulfillCheckout(sessionId: string) {
       to: [{ email: customer.email, name: customer.name ?? undefined }],
       subject: qty > 1 ? `Vaše poukážky (${qty} ks): ${productName} – ${salon.name}` : `Vaša ${deal ? label : "darčeková poukážka"} – ${salon.name}`,
       replyTo: process.env.SALON_NOTIFY_EMAIL || undefined,
-      attachments: [{ name: fileName, content: pdf }],
+      attachments,
       html: `
         <div style="font-family:Arial,sans-serif;color:#2B1E2F;line-height:1.55;max-width:560px">
           <p>Dobrý deň${customer.name ? ` ${esc(customer.name.split(" ")[0])}` : ""},</p>
@@ -88,6 +114,8 @@ export async function fulfillCheckout(sessionId: string) {
           <p><b>Kód:</b> ${codes.map(esc).join(", ")}<br/>
           <b>Platí do:</b> ${esc(validUntil)}</p>
           <p>${deal ? "Termín si dohodnete" : "Termín si obdarovaná osoba dohodne"} na čísle ${salon.phone} a ${deal ? "uvediete" : "uvedie"} kód poukážky.</p>
+          ${donorCodes.length ? `<p><b>Darček pre vás:</b> ako poďakovanie za darček dostávate aj ${donorCodes.length > 1 ? `${donorCodes.length} hodnotové poukážky` : "hodnotovú poukážku"} ${formatEur(donorCents)} pre seba (posledná strana PDF, kód ${donorCodes.map(esc).join(", ")}).</p>` : ""}
+          ${contestPlace ? `<p><b>Súťaž:</b> kúpou balíka ste zaradený(-á) do súťaže o ${contest.prize}. Výhercu budeme kontaktovať.</p>` : ""}
           ${invoiceUrl ? `<p>Faktúru si môžete stiahnuť tu: <a href="${esc(invoiceUrl)}">${esc(invoiceLabel)}</a></p>` : ""}
           <p>Tešíme sa,<br/>tím ${esc(salon.fullName)}<br/>${esc(salon.address)}</p>
         </div>`,
@@ -99,11 +127,11 @@ export async function fulfillCheckout(sessionId: string) {
     await sendEmail({
       to: [{ email: process.env.SALON_NOTIFY_EMAIL }],
       subject: `Nový predaj: ${productName} (${formatEur(s.amount_total ?? 0)})`,
-      attachments: [{ name: fileName, content: pdf }],
+      attachments,
       html: `
         <div style="font-family:Arial,sans-serif;color:#2B1E2F;line-height:1.55">
           <p><b>${esc(productName)}</b> × ${qty}, spolu <b>${formatEur(s.amount_total ?? 0)}</b></p>
-          <p>Kódy: ${codes.map(esc).join(", ")}</p>
+          <p>Kódy: ${codes.map(esc).join(", ")}${donorCodes.length ? `<br/>Poukážka pre darcu ${formatEur(donorCents)}: ${donorCodes.map(esc).join(", ")}` : ""}${contestPlace ? `<br/>Súťaž o ${contest.prize}: ${contestPlace}. z ${contest.spots}` : ""}</p>
           <p>Kupujúci: ${esc(customer?.name ?? "")}, ${esc(customer?.email ?? "")}, ${esc(customer?.phone ?? "")}<br/>
           Obdarovaný: ${esc(recipient ?? "neuvedené")}</p>
           <p>Stripe: ${esc(s.id)}${invoiceUrl ? `<br/><a href="${esc(invoiceUrl)}">${esc(invoiceLabel)}</a>` : ""}</p>
@@ -125,6 +153,8 @@ export async function fulfillCheckout(sessionId: string) {
           quantity: qty,
           amount_eur: amount,
           codes,
+          donor_codes: donorCodes,
+          contest_place: contestPlace,
           customer_name: customer?.name,
           customer_email: customer?.email,
           customer_phone: customer?.phone,
@@ -144,6 +174,8 @@ export async function fulfillCheckout(sessionId: string) {
         fulfilled: "1",
         capi_purchase: capiSent ? "1" : "0",
         voucher_codes: codes.join(",").slice(0, 500),
+        donor_codes: donorCodes.join(",").slice(0, 500),
+        contest_place: contestPlace ? String(contestPlace) : "",
         product_id: md.product_id ?? "",
       },
     });
